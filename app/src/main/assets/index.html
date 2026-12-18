@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dubaxz. vpn</title>
+<style>
+/* Same look as the web mockup: near-black plum, magenta = live. Built for a Quest panel (wide, controller pointing). */
+:root {
+  --bg: #0a0710; --card: #140d1c; --card-2: #1b1226; --line: #2e1f3d;
+  --ink: #f3e9ff; --muted: #9c8bb0; --accent: #ff3d9a; --accent-ink: #1a0212;
+  --good: #5ee6a8; --mid: #ffc96b; --bad: #ff6b6b;
+  --display: "Chakra Petch", "Roboto Condensed", system-ui, sans-serif;
+  --body: system-ui, "Roboto", sans-serif;
+  --mono: ui-monospace, "Roboto Mono", monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 17px; line-height: 1.5;
+  background-image: radial-gradient(circle at 30% -10%, rgba(255, 61, 154, 0.16), transparent 55%);
+}
+.app {
+  max-width: 1220px; margin: 0 auto; padding: 24px; display: grid; gap: 20px; align-items: start;
+  grid-template-columns: 420px minmax(0, 1fr);
+  grid-template-areas: "head head" "hero loc" "info loc";
+}
+@media (max-width: 860px) { .app { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "hero" "loc" "info"; } }
+header { grid-area: head; display: flex; align-items: center; justify-content: space-between; }
+.logo { font-family: var(--display); font-weight: 700; font-size: 1.3rem; letter-spacing: 0.04em; }
+.logo span { color: var(--accent); }
+.tag { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 4px 10px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+.hero { grid-area: hero; align-items: center; text-align: center; }
+.loc { grid-area: loc; }
+.info { grid-area: info; }
+h2 { font-family: var(--display); font-size: 0.85rem; font-weight: 600; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; margin: 0; }
+.ring { position: relative; width: 220px; height: 220px; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--line); transition: border-color .3s, box-shadow .3s; }
+.ring::before, .ring::after { content: ""; position: absolute; inset: -12px; border-radius: 50%; border: 1px dashed transparent; pointer-events: none; }
+.ring.on { border-color: var(--accent); box-shadow: 0 0 50px rgba(255, 61, 154, .35); }
+.ring.on::before { border-color: rgba(255, 61, 154, .5); animation: spin 14s linear infinite; }
+.ring.on::after { inset: -26px; border-color: rgba(255, 61, 154, .2); animation: pulse 2.4s ease-out infinite; }
+.ring.wait { border-color: #ffb347; }
+.ring.wait::before { border-color: rgba(255, 179, 71, .6); animation: spin 1.6s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes pulse { 0% { opacity: .8; transform: scale(.96); } 100% { opacity: 0; transform: scale(1.12); } }
+button { font: inherit; cursor: pointer; }
+.connect { width: 172px; height: 172px; border-radius: 50%; border: 0; background: #241733; color: var(--ink); font-family: var(--display); font-weight: 700; font-size: 1.25rem; letter-spacing: .06em; text-transform: uppercase; transition: background .3s, color .3s, box-shadow .3s; }
+.connect:hover { box-shadow: 0 0 24px rgba(255, 61, 154, .3); }
+.connect.on { background: var(--accent); color: var(--accent-ink); box-shadow: 0 0 30px rgba(255, 61, 154, .5); }
+.connect:disabled { opacity: .45; cursor: not-allowed; }
+.status { font-family: var(--display); font-size: 1.35rem; font-weight: 600; }
+.sub { color: var(--muted); font-family: var(--mono); font-size: .88rem; margin-top: -8px; min-height: 1.3em; }
+.sub.err { color: var(--bad); }
+.readout { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
+.readout div { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--bg); text-align: left; min-width: 0; }
+.readout b { display: block; font-family: var(--mono); font-weight: 500; font-size: 1.05rem; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.readout span { font-family: var(--mono); font-size: .7rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.actions { display: flex; gap: 10px; width: 100%; flex-wrap: wrap; }
+.btn { flex: 1 1 140px; border: 1px solid var(--accent); background: transparent; color: var(--accent); border-radius: 10px; padding: 14px; font-family: var(--mono); font-size: .95rem; }
+.btn:disabled { opacity: .4; cursor: not-allowed; }
+.head-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.count { font-family: var(--mono); font-size: .8rem; color: var(--muted); }
+.controls { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+@media (max-width: 560px) { .controls { grid-template-columns: 1fr; } }
+.controls label { display: flex; flex-direction: column; gap: 6px; font-size: .8rem; color: var(--muted); }
+input, select { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 13px; width: 100%; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; }
+.chip { font-family: var(--mono); font-size: 1rem; color: var(--ink); background: var(--card-2); border: 1px solid var(--line); border-radius: 10px; padding: 12px 8px; display: flex; flex-direction: column; gap: 2px; text-align: center; min-width: 0; transition: border-color .15s, background .15s; }
+.chip small { font-family: var(--body); font-size: .78rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chip .ms { font-size: .8rem; }
+.ms.good { color: var(--good); } .ms.mid { color: var(--mid); } .ms.bad { color: var(--bad); }
+.chip .avail { font-size: .7rem; color: var(--muted); }
+.chip.ready .avail { color: var(--good); }
+.chip:not(.ready) { opacity: .62; }
+.chip:hover { border-color: rgba(255, 61, 154, .5); }
+.chip[aria-pressed="true"] { border-color: var(--accent); background: rgba(255, 61, 154, .14); color: var(--accent); opacity: 1; }
+.chip.hidden { display: none; }
+.note { color: var(--muted); font-size: .88rem; margin: 0; }
+.note b { color: var(--ink); font-weight: 500; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo">dubaxz<span>.</span> vpn</div>
+    <span class="tag" id="mode-tag">WireGuard</span>
+  </header>
+
+  <section class="card hero" aria-live="polite">
+    <div class="ring" id="ring"><button class="connect" id="connect" type="button">Connect</button></div>
+    <div class="status" id="status">Not connected</div>
+    <div class="sub" id="sub">Pick a state, then connect.</div>
+    <div class="readout">
+      <div><b id="ro-server">-</b><span>Server</span></div>
+      <div><b id="ro-ping">-</b><span>Ping</span></div>
+      <div><b id="ro-ip">-</b><span>Your public IP</span></div>
+      <div><b id="ro-loc">-</b><span>Exit location</span></div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="test" type="button" disabled>Test ping</button>
+      <button class="btn" id="add" type="button">Add server</button>
+    </div>
+  </section>
+
+  <section class="card loc" aria-labelledby="loc-title">
+    <div class="head-row">
+      <h2 id="loc-title">Server location</h2>
+      <span class="count" id="count"></span>
+    </div>
+    <div class="controls">
+      <label for="home">Your state (for estimates)<select id="home"></select></label>
+      <label for="sort">Sort by<select id="sort"><option value="ready">Ready first</option><option value="ping">Lowest ping</option><option value="name">Name</option></select></label>
+      <label for="search">Search<input id="search" type="search" placeholder="State or code" autocomplete="off"></label>
+    </div>
+    <div class="grid" id="grid" role="group" aria-label="US states"></div>
+  </section>
+
+  <section class="card info">
+    <h2>How it works</h2>
+    <p class="note">States marked <b>ready</b> have a WireGuard server set up and really route your traffic. Others need a server first: pick the state, press <b>Add server</b>, and choose its .conf file.</p>
+    <p class="note">Ping on each state is an estimate from distance. Once connected, the ping, IP and exit location at the top are measured for real.</p>
+  </section>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const vpn = window.DubaxzVpn || null;   // present only inside the Android app
+
+  const STATES = [
+    ["Alabama","AL",32.8,-86.8],["Alaska","AK",64.0,-152.0],["Arizona","AZ",34.3,-111.7],["Arkansas","AR",34.9,-92.4],
+    ["California","CA",37.2,-119.5],["Colorado","CO",39.0,-105.5],["Connecticut","CT",41.6,-72.7],["Delaware","DE",39.0,-75.5],
+    ["Florida","FL",28.6,-82.4],["Georgia","GA",32.7,-83.4],["Hawaii","HI",20.8,-156.3],["Idaho","ID",44.4,-114.6],
+    ["Illinois","IL",40.0,-89.2],["Indiana","IN",39.9,-86.3],["Iowa","IA",42.1,-93.5],["Kansas","KS",38.5,-98.4],
+    ["Kentucky","KY",37.5,-85.3],["Louisiana","LA",31.1,-92.0],["Maine","ME",45.4,-69.2],["Maryland","MD",39.0,-76.8],
+    ["Massachusetts","MA",42.3,-71.8],["Michigan","MI",44.3,-85.4],["Minnesota","MN",46.3,-94.3],["Mississippi","MS",32.7,-89.7],
+    ["Missouri","MO",38.4,-92.5],["Montana","MT",47.0,-109.6],["Nebraska","NE",41.5,-99.8],["Nevada","NV",39.3,-116.6],
+    ["New Hampshire","NH",43.7,-71.6],["New Jersey","NJ",40.2,-74.7],["New Mexico","NM",34.4,-106.1],["New York","NY",42.9,-75.5],
+    ["North Carolina","NC",35.6,-79.4],["North Dakota","ND",47.5,-100.5],["Ohio","OH",40.3,-82.8],["Oklahoma","OK",35.6,-97.5],
+    ["Oregon","OR",43.9,-120.6],["Pennsylvania","PA",40.9,-77.8],["Rhode Island","RI",41.7,-71.5],["South Carolina","SC",33.9,-80.9],
+    ["South Dakota","SD",44.4,-100.2],["Tennessee","TN",35.9,-86.4],["Texas","TX",31.5,-99.3],["Utah","UT",39.3,-111.7],
+    ["Vermont","VT",44.1,-72.7],["Virginia","VA",37.5,-78.8],["Washington","WA",47.4,-120.5],["West Virginia","WV",38.6,-80.6],
+    ["Wisconsin","WI",44.6,-89.9],["Wyoming","WY",43.0,-107.6]
+  ];
+  const byName = Object.fromEntries(STATES.map((s) => [s[0], s]));
+  const km = (a, b) => {
+    const r = Math.PI / 180, dLat = (b[2] - a[2]) * r, dLon = (b[3] - a[3]) * r;
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(a[2] * r) * Math.cos(b[2] * r) * Math.sin(dLon / 2) ** 2;
+    return 12742 * Math.asin(Math.sqrt(h));
+  };
+  const est = (a, b) => Math.round(10 + km(a, b) / 80);
+  const cls = (ms) => ms < 50 ? "good" : ms < 110 ? "mid" : "bad";
+  const store = {
+    get(k, d) { try { return localStorage.getItem("dvpn-" + k) ?? d; } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem("dvpn-" + k, v); } catch (e) {} }
+  };
+
+  let ready = new Set();
+  try { if (vpn) ready = new Set(JSON.parse(vpn.servers())); } catch (e) {}
+  let selected = store.get("server", "Utah");
+  let conn = "off";            // off | wait | on
+  let connected = null;        // state actually connected
+  let message = "", isErr = false;
+  const m = { ping: null, ip: null, loc: null };
+
+  const grid = $("grid"), home = $("home"), sort = $("sort"), search = $("search");
+  if (!vpn) $("mode-tag").textContent = "Preview";
+
+  for (const [name] of STATES) home.add(new Option(name, name));
+  home.value = store.get("home", "Utah");
+  sort.value = store.get("sort", "ready");
+
+  for (const s of STATES) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.dataset.name = s[0];
+    b.innerHTML = s[1] + "<small></small><span class=\"ms\"></span><span class=\"avail\"></span>";
+    b.querySelector("small").textContent = s[0];
+    grid.appendChild(b);
+  }
+
+  const drawGrid = () => {
+    const from = byName[home.value];
+    const q = search.value.trim().toLowerCase();
+    let shown = 0;
+    for (const b of grid.children) {
+      const s = byName[b.dataset.name];
+      const ms = est(from, s);
+      b.dataset.ping = ms;
+      const el = b.querySelector(".ms");
+      el.textContent = "~" + ms + " ms";
+      el.className = "ms " + cls(ms);
+      const isReady = ready.has(s[0]);
+      b.classList.toggle("ready", isReady);
+      b.querySelector(".avail").textContent = isReady ? "ready" : "no server";
+      b.setAttribute("aria-pressed", String(s[0] === selected));
+      const hit = !q || s[0].toLowerCase().includes(q) || s[1].toLowerCase() === q;
+      b.classList.toggle("hidden", !hit);
+      if (hit) shown++;
+    }
+    const chips = [...grid.children];
+    chips.sort((a, b) => {
+      if (sort.value === "ping") return a.dataset.ping - b.dataset.ping;
+      if (sort.value === "ready") {
+        const d = Number(ready.has(b.dataset.name)) - Number(ready.has(a.dataset.name));
+        if (d) return d;
+      }
+      return a.dataset.name.localeCompare(b.dataset.name);
+    });
+    chips.forEach((c) => grid.appendChild(c));
+    $("count").textContent = ready.size + " ready · " + shown + " shown";
+  };
+
+  const drawHero = () => {
+    const btn = $("connect"), ring = $("ring");
+    const canConnect = !!vpn && ready.has(selected);
+    btn.textContent = conn === "on" ? (connected === selected ? "Disconnect" : "Switch") : conn === "wait" ? "..." : "Connect";
+    btn.classList.toggle("on", conn === "on");
+    btn.disabled = conn === "wait" || (conn !== "on" && !canConnect) || (conn === "on" && connected !== selected && !canConnect);
+    ring.classList.toggle("on", conn === "on");
+    ring.classList.toggle("wait", conn === "wait");
+    $("status").textContent = conn === "on" ? "Connected" : conn === "wait" ? "Connecting..." : "Not connected";
+    let sub = message;
+    if (!sub) {
+      if (!vpn) sub = "Preview only. Install the app on your headset to connect.";
+      else if (conn === "on") sub = connected === selected ? "Traffic is going through " + connected + "." : "Press Switch to move to " + selected + ".";
+      else if (!ready.has(selected)) sub = selected + " has no server yet. Press Add server.";
+      else sub = "Ready to connect to " + selected + ".";
+    }
+    $("sub").textContent = sub;
+    $("sub").classList.toggle("err", isErr);
+    $("ro-server").textContent = conn === "on" ? connected : selected;
+    $("ro-ping").textContent = m.ping != null ? m.ping + " ms" : "~" + est(byName[home.value], byName[selected]) + " ms est.";
+    $("ro-ip").textContent = m.ip || "-";
+    $("ro-loc").textContent = m.loc || "-";
+    $("test").disabled = !vpn || conn !== "on";
+    $("add").disabled = !vpn;
+    $("add").textContent = ready.has(selected) ? "Replace server" : "Add server";
+  };
+
+  const draw = () => { drawGrid(); drawHero(); };
+  const say = (text, err) => { message = text || ""; isErr = !!err; };
+
+  // Events sent back from the Android side
+  window.dvpnEvent = (e) => {
+    switch (e.type) {
+      case "servers": ready = new Set(e.list); break;
+      case "connecting": conn = "wait"; say(""); break;
+      case "connected":
+        conn = "on"; connected = e.state; say("");
+        m.ping = e.ping ?? null; m.ip = e.ip ?? null; m.loc = [e.loc, e.colo].filter(Boolean).join(" · ") || null;
+        break;
+      case "measured":
+        m.ping = e.ping ?? m.ping; m.ip = e.ip ?? m.ip; m.loc = [e.loc, e.colo].filter(Boolean).join(" · ") || m.loc;
+        say(e.ping != null ? "Ping measured." : "Couldn't reach the test server.", e.ping == null);
+        break;
+      case "disconnected":
+        if (conn === "wait") return;   // a server switch briefly goes down; ignore that
+        conn = "off"; connected = null; m.ping = m.ip = m.loc = null; say("");
+        break;
+      case "notice": say(e.message); break;
+      case "error": conn = connected ? "on" : "off"; say(e.message, true); break;
+    }
+    draw();
+  };
+
+  grid.addEventListener("click", (e) => {
+    const b = e.target.closest(".chip");
+    if (!b) return;
+    selected = b.dataset.name;
+    store.set("server", selected);
+    say("");
+    draw();
+  });
+
+  $("connect").addEventListener("click", () => {
+    if (!vpn) return;
+    if (conn === "on" && connected === selected) { vpn.disconnect(); return; }
+    conn = "wait"; say(""); draw();
+    vpn.connect(selected);
+  });
+  $("test").addEventListener("click", () => { if (vpn) { say("Measuring..."); drawHero(); vpn.measure(); } });
+  $("add").addEventListener("click", () => { if (vpn) vpn.importServer(selected); });
+  home.addEventListener("change", () => { store.set("home", home.value); draw(); });
+  sort.addEventListener("change", () => { store.set("sort", sort.value); drawGrid(); });
+  search.addEventListener("input", drawGrid);
+
+  draw();
+})();
+</script>
+</body>
+</html>
