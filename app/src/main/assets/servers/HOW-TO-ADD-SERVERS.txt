@@ -1,0 +1,13 @@
+Put one WireGuard config file per state in this folder, named exactly after the state:
+
+  Utah.conf
+  Colorado.conf
+  New York.conf
+
+Each file is a normal WireGuard client config (the [Interface] and [Peer] sections
+your server setup gives you). Rebuild the APK after adding files here.
+
+You can also skip this folder and add configs on the headset: pick a state in the app,
+press "Add server", and choose the .conf file.
+
+Only states that have a config can connect. The others show "no server".
